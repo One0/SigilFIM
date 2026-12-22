@@ -27,7 +27,7 @@ def _safe_json_for_script(data: dict[str, Any]) -> str:
         raw.replace("&", "\u0026")
         .replace("<", "\u003c")
         .replace(">", "\u003e")
-        .replace("</", "<\/")
+        .replace("</", "<\\/")
     )
 
 
