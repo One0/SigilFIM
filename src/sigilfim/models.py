@@ -24,7 +24,7 @@ Sha256Hex = Annotated[
 class ChangeType(StrEnum):
     """Classification of integrity findings detected during a check."""
 
-    MODIFIED = "MODIFIED"                  # File content (SHA-256) changed
+    MODIFIED = "MODIFIED"                  # File content (SHA-256) or symlink changed
     METADATA_CHANGED = "METADATA_CHANGED"  # File permissions (mode) changed
     ADDED = "ADDED"                        # New file not present in baseline
     DELETED = "DELETED"                    # Baseline file is missing from disk
@@ -105,3 +105,38 @@ class Finding(BaseModel):
         default=None,
         description="Current record observed on disk (None if file was DELETED).",
     )
+
+
+class CheckReport(BaseModel):
+    """Structured result of an integrity verification run (`sigilfim check`)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    root_path: str = Field(min_length=1, description="Directory that was checked.")
+    baseline_path: str = Field(min_length=1, description="Baseline file used.")
+    public_key_fingerprint: str = Field(
+        min_length=1,
+        description="Fingerprint of the Ed25519 public key that verified the baseline.",
+    )
+    checked_at: datetime = Field(
+        default_factory=lambda: datetime.now(UTC),
+        description="UTC timestamp of the integrity check.",
+    )
+    total_files_scanned: int = Field(
+        ge=0,
+        description="Number of files/symlinks currently observed on disk.",
+    )
+    findings: list[Finding] = Field(
+        default_factory=list,
+        description="Sorted list of detected integrity discrepancies.",
+    )
+
+    @property
+    def is_clean(self) -> bool:
+        """Return True if zero integrity discrepancies were found."""
+        return len(self.findings) == 0
+
+    @property
+    def exit_code(self) -> int:
+        """Return CI/CD-friendly exit code: 0 (clean) or 1 (drift detected)."""
+        return 0 if self.is_clean else 1
