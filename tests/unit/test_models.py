@@ -30,7 +30,7 @@ def test_file_record_rejects_negative_size() -> None:
 
 def test_baseline_and_finding_creation() -> None:
     record = FileRecord(sha256=VALID_HASH, size_bytes=42, mode="0o755")
-    baseline = Baseline(root_path="/tmp/demo", files={"app.py": record})
+    baseline = Baseline(root_path="/opt/sigilfim-demo", files={"app.py": record})
     finding = Finding(
         path="app.py",
         change_type=ChangeType.MODIFIED,
