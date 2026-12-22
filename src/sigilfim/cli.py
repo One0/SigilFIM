@@ -10,6 +10,7 @@ Exit Codes (CI/CD Contract)
 
 from __future__ import annotations
 
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -28,6 +29,7 @@ from sigilfim.crypto import (
 from sigilfim.engine import compare_states
 from sigilfim.exceptions import BaselineTamperedError, SigilFIMError
 from sigilfim.models import Baseline, ChangeType, CheckReport, FileRecord
+from sigilfim.reporters import render_html_report, render_json_report
 from sigilfim.scanner import DEFAULT_EXCLUDES, scan_directory
 from sigilfim.storage import load_and_verify_baseline, save_signed_baseline
 
@@ -38,6 +40,14 @@ app = typer.Typer(
     add_completion=False,
 )
 console = Console()
+
+class OutputFormat(StrEnum):
+    """Supported output formats for `sigilfim check`."""
+
+    TERMINAL = "terminal"
+    JSON = "json"
+    HTML = "html"
+
 
 _CHANGE_STYLES: dict[ChangeType, str] = {
     ChangeType.MODIFIED: "bold red",
@@ -204,6 +214,22 @@ def check(
             help="Additional glob pattern(s) to exclude (must match init).",
         ),
     ] = None,
+    output_format: Annotated[
+        OutputFormat,
+        typer.Option(
+            "--format",
+            "-f",
+            help="Report output format: terminal, json, or html.",
+        ),
+    ] = OutputFormat.TERMINAL,
+    report_out: Annotated[
+        Path | None,
+        typer.Option(
+            "--report-out",
+            "-r",
+            help="Optional file path to write JSON or HTML report.",
+        ),
+    ] = None,
 ) -> None:
     """Verify baseline signature (Ed25519) and check directory integrity (SHA-256)."""
     patterns = DEFAULT_EXCLUDES + tuple(exclude or [])
@@ -234,6 +260,24 @@ def check(
         total_files_scanned=len(current_files),
         findings=findings,
     )
+
+    if output_format == OutputFormat.JSON:
+        rendered = render_json_report(report)
+        if report_out is not None:
+            report_out.write_text(rendered, encoding="utf-8")
+            console.print(f"JSON report written to [cyan]{report_out}[/cyan]")
+        else:
+            typer.echo(rendered)
+        raise typer.Exit(code=report.exit_code)
+
+    if output_format == OutputFormat.HTML:
+        rendered_html = render_html_report(report)
+        if report_out is not None:
+            report_out.write_text(rendered_html, encoding="utf-8")
+            console.print(f"HTML report written to [cyan]{report_out}[/cyan]")
+        else:
+            typer.echo(rendered_html)
+        raise typer.Exit(code=report.exit_code)
 
     if report.is_clean:
         console.print(
