@@ -143,7 +143,7 @@ def init(
         typer.Option(
             "--exclude",
             "-e",
-            help="Additional glob pattern(s) to exclude (can be passed multiple times).",
+            help="Additional glob pattern(s) to exclude (repeatable).",
         ),
     ] = None,
 ) -> None:
