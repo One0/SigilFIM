@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sigilfim"
-version = "0.1.0"
+version = "1.0.0"
 description = "Cryptographically signed File Integrity Monitoring (FIM) CLI with Ed25519 tamper detection."
 readme = "README.md"
 license = { text = "MIT" }
@@ -14,7 +14,7 @@ authors = [
 ]
 keywords = ["cybersecurity", "fim", "file-integrity-monitoring", "sha256", "ed25519", "cli"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Intended Audience :: System Administrators",
